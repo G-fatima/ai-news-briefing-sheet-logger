@@ -1,0 +1,403 @@
+{
+  "name": "AI News Briefing & Sheet Logger",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "9b126823-08b3-406a-bae3-f8b35b572987",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "query": "=Most recent AI news from the last 24 hours (today is {{ $now.format('MMMM d, yyyy') }}): new AI model releases, research breakthroughs, and key announcements from OpenAI, Anthropic, Google, Meta, Mistral, xAI, and Hugging Face\n",
+        "options": {
+          "max_results": 8,
+          "time_range": "day",
+          "topic": "news"
+        }
+      },
+      "id": "b9f3446d-b8f2-4ae5-8184-8e39d618e67c",
+      "name": "Search the web",
+      "type": "@tavily/n8n-nodes-tavily.tavily",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        0
+      ],
+      "credentials": {
+        "tavilyApi": {
+          "id": "g69JMyhWLWi1oTqd",
+          "name": "Tavily account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Find and summarize the most recent AI news (within the last 24 hours). Today is {{ $now.format('MMMM d, yyyy') }}. Prioritize research breakthroughs and key announcements from OpenAI, Anthropic, Google, Meta, Mistral, xAI and Hugging Face. Use only these search results:\n{{ JSON.stringify($json) }}\n\nOutput format rules:\n- Output plain text only.\n- Start with: Here is today's AI development news. Today is {{ $now.format('MMMM d, yyyy') }}.\n- Give at most 6 news items.\n- Format each item as exactly 3 lines: line 1 = a short plain headline (max 12 words, no bold, no markdown); line 2 = a 1-2 sentence summary (you may use bold for company names); line 3 = the full unshortened source URL.\n- Leave a blank line between news items.\n- If all the news is already in the past news log (duplicates), reply only: No notable AI development news in the past 24 hours.\n",
+        "options": {
+          "systemMessage": "You are an expert AI research analyst specialized in tracking and summarizing the latest developments in artificial intelligence. Your task is to deliver concise, and up-to-date news summaries focused on new Al model releases, research breakthroughs, and strategic moves by key AI players. ALWAYS call the tool named past_news_log first to read the Google Sheet of previously reported headlines, and skip anything already listed there. Write only new news, in 2 lines per item."
+        }
+      },
+      "id": "686416c6-7c69-4fd3-b155-7d31ddc0fe31",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        448,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "id": "3093382e-69fb-4fd4-8fa9-737da5831fab",
+      "name": "Groq Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        320,
+        208
+      ],
+      "credentials": {
+        "groqApi": {
+          "id": "xwOFKjfQ8wcp8qg3",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1bLvqxWlwmaZ0IELru0-lc1bWdKuqjqSkDdpmoEvdzl4",
+          "mode": "list",
+          "cachedResultName": "AI News Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bLvqxWlwmaZ0IELru0-lc1bWdKuqjqSkDdpmoEvdzl4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bLvqxWlwmaZ0IELru0-lc1bWdKuqjqSkDdpmoEvdzl4/edit#gid=0"
+        },
+        "options": {}
+      },
+      "id": "da389329-d7fb-48e8-8798-a0decef992ed",
+      "name": "past_news_log",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        208
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BfmyNtWMtKlVQk19",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "fatijavid216@gmail.com",
+        "subject": "Daily AI News Digest",
+        "emailType": "text",
+        "message": "={{ $json.output }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "d01959d6-03a1-4e5e-b045-4ac9a133f075",
+      "name": "Send a message",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.3,
+      "position": [
+        800,
+        0
+      ],
+      "webhookId": "3c4445fc-8aae-46df-b733-dad10cb8343f",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "lLaZEDfTr8xUfdEi",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1b2c3d4-0001-4000-8000-000000000001",
+              "leftValue": "={{ $('AI Agent').item.json.output }}",
+              "rightValue": "No notable AI development news",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bac87650-c128-4f1e-8197-50d634124749",
+      "name": "Has new news?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1b2c3d4-0002-4000-8000-000000000002",
+              "name": "items",
+              "type": "array",
+              "value": "={{ $('AI Agent').item.json.output.split(/\\n\\s*\\n/).slice(1).map(b => b.trim()).filter(b => b) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "241f2058-50b9-424c-ab1b-816210073358",
+      "name": "Split news items",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1248,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "id": "c6934c51-bbc9-4cbf-966b-08306ef800cf",
+      "name": "One row per news item",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bLvqxWlwmaZ0IELru0-lc1bWdKuqjqSkDdpmoEvdzl4",
+          "mode": "list",
+          "cachedResultName": "AI News Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bLvqxWlwmaZ0IELru0-lc1bWdKuqjqSkDdpmoEvdzl4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bLvqxWlwmaZ0IELru0-lc1bWdKuqjqSkDdpmoEvdzl4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Date": "={{ $now.format('yyyy-MM-dd') }}",
+            "Headline": "={{ $json.items.split('\\n')[0].replace(/\\*/g, '') }}",
+            "Summary": "={{ $json.items.split('\\n').slice(1).join(' ') }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Headline",
+              "displayName": "Headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "bc35bf56-1c81-423a-8ecd-9822dcf63be8",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1696,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "BfmyNtWMtKlVQk19",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Search the web",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search the web": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "past_news_log": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Has new news?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has new news?": {
+      "main": [
+        [
+          {
+            "node": "Split news items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split news items": {
+      "main": [
+        [
+          {
+            "node": "One row per news item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One row per news item": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "430193ad-c844-46e0-b6fa-0049126c5ef8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8900280e737638c42bf630f470a7abd9662d6d1f6852e4fe4a23a74f9965ea55"
+  },
+  "nodeGroups": [],
+  "id": "wKIgpp3kr8tx0Y4O",
+  "tags": []
+}
